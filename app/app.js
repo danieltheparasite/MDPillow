@@ -114,20 +114,23 @@ function saveNight(){
   save();toast('Night saved');render()
 }
 const steps=[['pair','Connect your pillow'],['test','Test a motor'],['fit','Fit to your head']];
+const task=(t,xp,fn)=>`<button class="task" onclick="${fn}"><b>${xp}</b><span>${t}</span></button>`;
+const moon=(()=>{let p='';for(let y=0;y<12;y++)for(let x=0;x<12;x++){const a=(x-5.5)**2+(y-6)**2<=30,b=(x-8)**2+(y-5)**2<=20;if(a&&!b)p+=`M${x} ${y}h1v1h-1z`}
+return`<svg class="moon" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true"><path d="${p}M13 1h1v1h-1zM11 8h1v1h-1zM14 5h1v1h-1z"/></svg>`})();
 views.home=()=>{
   if(live.st)return win(live.st==1?'Good morning':'Snoozing',btn('I’m up',"send('X')",'go wide')+(live.st==1?btn('Snooze 5 minutes',"send('Z')",'wide'):''));
   const todo=steps.filter(s=>!S.done[s[0]]),q=quests.map((t,i)=>[t,i]).filter(([,i])=>!hidden('q'+i)),got=quests.length-q.length;
   const l=lessons.findIndex((x,i)=>!S.les.includes(i)),n=l<0?new Date().getDate()%lessons.length:l;
-  return`<div class="hero"><h1>${S.night?'Sleeping':S.on?S.time:'No alarm'}</h1><p>${S.night?'Since '+clock(S.night):S.on?'Your next wake-up':'Set one on the Alarm tab'}</p>${S.night?btn('I’m awake','wake()','go wide'):btn('Going to bed'+(hidden('bed')?'':' <em>+10 XP</em>'),'bed()','go wide')}</div>`+
-  (todo.length?win('Set up your pillow',todo.map(([,t])=>btn(t+' <em>+10 XP</em>',"go('alarm')",'task')).join('')):'')+
-  win('Wind down',`<progress max="${S.goal}" value="${got}" aria-label="Daily goal"></progress>`+(q.length?q.map(([t,i])=>btn(t+' <em>+5 XP</em>',`earn(this,'q${i}',5)`,'task')).join(''):'<p>All done. These return after your next sleep.</p>')+'<p>Daily goal</p>'+opts('goal',[[1,'Light'],[2,'Steady'],[4,'Full']]))+
+  return`<div class="hero">${moon}<h1>${S.night?'Sleeping':S.on?S.time:'No alarm'}</h1><p>${S.night?'Since '+clock(S.night):S.on?'Your next wake-up':'Set one on the Alarm tab'}</p>${S.night?btn('I’m awake','wake()','go wide'):btn('Going to bed'+(hidden('bed')?'':' <em>+10 XP</em>'),'bed()','go wide')}</div>`+
+  (todo.length?win('Set up your pillow',todo.map(([,t])=>task(t,10,"go('alarm')")).join('')):'')+
+  win('Wind down',`<progress max="${S.goal}" value="${got}" aria-label="Daily goal"></progress>`+(q.length?q.map(([t,i])=>task(t,5,`earn(this,'q${i}',5)`)).join(''):'<p>All done. These return after your next sleep.</p>')+'<p>Daily goal</p>'+opts('goal',[[1,'Light'],[2,'Steady'],[4,'Full']]))+
   (hidden('lesson')?'':win('Sleep lesson <em>+10 XP</em>',`<div><p>${lessons[n][1]}</p>${lessons[n][2].map((t,i)=>btn(t,`answer(this,${n},${i})`,'task')).join('')}</div>`))
 };
 views.sleep=()=>{
   const week=[6,5,4,3,2,1,0].map(i=>{const x=S.nights.filter(n=>new Date(n.e).toDateString()===day(i));return{i,x,h:x.reduce((a,n)=>a+(n.e-n.s)/36e5,0),d:new Date(day(i))}});
   const has=week.filter(w=>w.h),avg=has.reduce((a,w)=>a+w.h,0)/(has.length||1),p=week[6-sel],name=d=>d.toLocaleDateString('en',{weekday:'short'});
-  return`<div class="hero"><h1>${has.length?dur(avg):'No data'}</h1><p>${has.length?`Daily average. Goal met on ${has.filter(w=>w.h>=S.hrs).length} of ${has.length} logged days.`:'Tap “Going to bed” tonight, or add a night below.'}</p></div>`+
-  win('Last 7 days',`<div class="chart"><s style="bottom:calc(22px + ${S.hrs/12*150}px)">${S.hrs}h</s>${week.map(w=>`<button class="${w.i==sel?'on':''}" aria-label="${name(w.d)}, ${dur(w.h)}" onclick="sel=${w.i};render()"><i class="${w.h>=S.hrs?'met':''}" style="height:${Math.min(12,w.h)/12*150}px"></i>${name(w.d)}</button>`).join('')}</div><p><b>${name(p.d)}: ${p.h?dur(p.h):'nothing logged'}</b>${p.x.map(n=>`<br>${clock(n.s)} to ${clock(n.e)}`).join('')}</p><details><summary>Add or fix this day</summary><label>Bed <input type="time" id="from" value="23:00"></label> <label>Up <input type="time" id="to" value="${S.time}"></label>${btn('Save night','saveNight()','wide')}</details>`)+
+  return`<div class="hero">${moon}<h1>${has.length?dur(avg):'No data'}</h1><p>${has.length?`Daily average. Goal met on ${has.filter(w=>w.h>=S.hrs).length} of ${has.length} logged days.`:'Tap “Going to bed” tonight, or add a night below.'}</p></div>`+
+  win('Last 7 days',`<div class="chart"><s style="bottom:calc(30px + ${S.hrs/12*150}px)">${S.hrs}h</s>${week.map(w=>`<button class="${w.i==sel?'on':''}" aria-label="${name(w.d)}, ${dur(w.h)}" onclick="sel=${w.i};render()"><i class="${w.h>=S.hrs?'met':''}" style="height:${Math.min(12,w.h)/12*150}px"></i>${name(w.d)}</button>`).join('')}</div><p><b>${name(p.d)}: ${p.h?dur(p.h):'nothing logged'}</b>${p.x.map(n=>`<br>${clock(n.s)} to ${clock(n.e)}`).join('')}</p><details><summary>Add or fix this day</summary><label>Bed <input type="time" id="from" value="23:00"></label> <label>Up <input type="time" id="to" value="${S.time}"></label>${btn('Save night','saveNight()','wide')}</details>`)+
   win('Sleep goal',opts('hrs',[[7,'7 h'],[8,'8 h'],[9,'9 h']]))+
   win('Streak',`<p><b>${S.streak} days</b>, with ${S.fz} freeze${S.fz==1?'':'s'} ready. A freeze covers one missed day.</p>`)
 };
