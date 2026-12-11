@@ -46,9 +46,9 @@ const btn=(t,fn,c='')=>`<button class="${c}" onclick="${fn}">${t}</button>`;
 const opts=(k,l)=>`<div class="row">${l.map(([v,t])=>btn(t,`set('${k}',${v})`,S[k]==v?'sel':'')).join('')}</div>`;
 const range=(k,t,a,b)=>`<label>${t}: <b>${S[k]}</b><input type="range" min="${a}" max="${b}" value="${S[k]}" onchange="set('${k}',+this.value)"></label>`;
 function set(k,v){S[k]=v;save();sync();render()}
-let tt;function toast(t){$('#toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',2500)}
+let tt;function toast(t){navigator.vibrate?.(12);$('#toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',2500)}
 function done(k){if(!S.done[k]){S.done[k]=1;S.xp+=10;save();toast('Step complete. +10 XP');render()}}
-function go(t){tab=t;render()}
+function go(t){tab=t;const m=$('#m');m.classList.add('in');render();setTimeout(()=>m.classList.remove('in'),600)}
 function calibrate(){const p=Math.max(...live.l);if(p<10)return toast('No head detected. Rest on the pillow, then tap again.');done('fit');set('thr',Math.max(5,Math.min(80,Math.round(p*.6))))}
 let ac,src,sound='',vol=.3,gain,off;
 function quiet(){src&&src.stop();src=null;sound='';clearTimeout(off)}
@@ -130,7 +130,7 @@ views.sleep=()=>{
   const week=[6,5,4,3,2,1,0].map(i=>{const x=S.nights.filter(n=>new Date(n.e).toDateString()===day(i));return{i,x,h:x.reduce((a,n)=>a+(n.e-n.s)/36e5,0),d:new Date(day(i))}});
   const has=week.filter(w=>w.h),avg=has.reduce((a,w)=>a+w.h,0)/(has.length||1),p=week[6-sel],name=d=>d.toLocaleDateString('en',{weekday:'short'});
   return`<div class="hero">${moon}<h1>${has.length?dur(avg):'No data'}</h1><p>${has.length?`Daily average. Goal met on ${has.filter(w=>w.h>=S.hrs).length} of ${has.length} logged days.`:'Tap “Going to bed” tonight, or add a night below.'}</p></div>`+
-  win('Last 7 days',`<div class="chart"><s style="bottom:calc(30px + ${S.hrs/12*150}px)">${S.hrs}h</s>${week.map(w=>`<button class="${w.i==sel?'on':''}" aria-label="${name(w.d)}, ${dur(w.h)}" onclick="sel=${w.i};render()"><i class="${w.h>=S.hrs?'met':''}" style="height:${Math.min(12,w.h)/12*150}px"></i>${name(w.d)}</button>`).join('')}</div><p><b>${name(p.d)}: ${p.h?dur(p.h):'nothing logged'}</b>${p.x.map(n=>`<br>${clock(n.s)} to ${clock(n.e)}`).join('')}</p><details><summary>Add or fix this day</summary><label>Bed <input type="time" id="from" value="23:00"></label> <label>Up <input type="time" id="to" value="${S.time}"></label>${btn('Save night','saveNight()','wide')}</details>`)+
+  win('Last 7 days',`<div class="chart"><s style="bottom:calc(30px + ${S.hrs*10}px)">${S.hrs}h</s>${week.map(w=>`<button class="${w.i==sel?'on':''}" aria-label="${name(w.d)}, ${dur(w.h)}" onclick="sel=${w.i};render()"><i class="${w.h>=S.hrs?'met':''}" style="height:${Math.max(w.h?1:0,Math.round(Math.min(12,w.h)))*10}px"></i>${name(w.d)}</button>`).join('')}</div><p><b>${name(p.d)}: ${p.h?dur(p.h):'nothing logged'}</b>${p.x.map(n=>`<br>${clock(n.s)} to ${clock(n.e)}`).join('')}</p><details><summary>Add or fix this day</summary><label>Bed <input type="time" id="from" value="23:00"></label> <label>Up <input type="time" id="to" value="${S.time}"></label>${btn('Save night','saveNight()','wide')}</details>`)+
   win('Sleep goal',opts('hrs',[[7,'7 h'],[8,'8 h'],[9,'9 h']]))+
   win('Streak',`<p><b>${S.streak} days</b>, with ${S.fz} freeze${S.fz==1?'':'s'} ready. A freeze covers one missed day.</p>`)
 };
@@ -138,7 +138,7 @@ const icons={home:'M4 11l8-7 8 7M7 10v10h10V10',sleep:'M5 20v-6M10 20V6M15 20v-9
 function render(){
   if(S.last&&S.last!==day()&&S.last!==day(1)&&!(S.last===day(2)&&S.fz))S.streak=0;
   if(live.st==1&&src)quiet();
-  $('#st').textContent=S.streak;$('#xp').textContent=S.xp;$('#link').textContent=cmd?'Connected':demo?'Demo':'No pillow';
+  $('#st').textContent=S.streak;$('#xp').textContent=S.xp;$('#link').className=cmd||demo?'chip on':'chip';$('#link').textContent=cmd?'Connected':demo?'Demo':'No pillow';
   $('#m').innerHTML=views[tab]();
   $('#nav').innerHTML=[['home','Today'],['sleep','Sleep'],['alarm','Alarm'],['sounds','Sounds']].map(([k,t])=>btn(`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>${t}`,`go('${k}')`,tab==k?'sel':'')).join('');
   paint();
